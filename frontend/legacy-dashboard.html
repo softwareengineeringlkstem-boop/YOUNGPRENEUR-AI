@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Legacy Vault Command Centre — YOUNGPRENEUR AI</title>
+  <style>
+    :root{color-scheme:dark;--bg:#100B24;--panel:#21183B;--text:#F6F3FF;--muted:#BEB5D8;--gold:#F6C177;--green:#22C55E;--border:#DDD7EA33}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px Inter,system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:28px}.top{display:flex;justify-content:space-between;gap:12px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px}.metric{display:block;font-size:1.8rem;font-weight:800;color:var(--gold)}.muted{color:var(--muted)}.button,a.button{border:1px solid var(--border);border-radius:9px;padding:10px 12px;background:var(--panel);color:var(--text);text-decoration:none;font-weight:700}.layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.top{flex-direction:column}}@media(max-width:500px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body><main>
+  <header class="top"><div><p class="muted">LEGACY · SUCCESSION · CONTINUITY</p><h1>Legacy Vault Command Centre</h1></div><nav><a class="button" href="legacy-vault.html">Vault</a> <a class="button" href="succession-dashboard.html">Succession</a> <a class="button" href="business-os-dashboard.html">Business OS</a></nav></header>
+  <p id="status" role="status" class="muted"></p>
+  <section class="grid"><article class="card"><span id="documents" class="metric">—</span><span class="muted">Protected records</span></article><article class="card"><span id="knowledge" class="metric">—</span><span class="muted">Knowledge entries</span></article><article class="card"><span id="plans" class="metric">—</span><span class="muted">Succession plans</span></article><article class="card"><span id="risks" class="metric">—</span><span class="muted">Critical key-person risks</span></article></section>
+  <section class="layout"><article class="card"><h2>Continuity</h2><p id="continuity" class="muted">—</p><p id="backup" class="muted">—</p></article><article class="card"><h2>Emergency access</h2><p id="emergency" class="muted">—</p><p class="muted">Break-glass access requires independent approval and expires automatically.</p></article></section>
+</main>
+<script type="module">
+import {apiRequest} from './shared/js/api.js';const status=document.querySelector('#status');async function start(){try{const context=await apiRequest('/user/active-context');if(!context.business_id){status.textContent='Select an authorized business first.';return}const data=await apiRequest(`/legacy/dashboard?business_id=${context.business_id}`),d=data.dashboard;document.querySelector('#documents').textContent=d.protected_records;document.querySelector('#knowledge').textContent=d.knowledge_entries;document.querySelector('#plans').textContent=d.succession_plans;document.querySelector('#risks').textContent=d.critical_key_person_risks;document.querySelector('#continuity').textContent=`${d.continuity_plans} continuity plans · ${d.review_due_documents} review-due documents`;document.querySelector('#backup').textContent=d.last_verified_backup?`Last verified backup: ${new Date(d.last_verified_backup).toLocaleString()}`:'No verified backup has been recorded';document.querySelector('#emergency').textContent=`${d.emergency_access_requests} emergency access requests`}catch(error){status.textContent=error.message}}start();
+</script></body></html>

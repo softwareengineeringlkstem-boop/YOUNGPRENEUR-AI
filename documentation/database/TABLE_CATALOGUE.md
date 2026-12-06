@@ -1,0 +1,26 @@
+# Conceptual Table Catalogue
+
+**Purpose:** Domain-level inventory for future PostgreSQL schema design. No tables are created by this catalogue. All tenant records require scope, audit and retention decisions before implementation.
+
+| Domain | Candidate entities / important fields | Relationships, constraints and indexes | Tenant, sensitive data and retention |
+|---|---|---|---|
+| Identity | users, profiles, sessions, roles, permissions, role_grants, MFA factors, consents; UUID, normalized email/phone, status, timestamps | User ↔ membership; unique normalized login; index status/lookup; FK and revocation | User identity; credential hashes only, encrypted secrets; account lifecycle/rights schedule |
+| Guardianship | guardians, relationships, age_assurance, approvals, safeguarding records; authority/status/age band | Guardian ↔ learner; verified relationship; restrictive FK/delete rules | Highly sensitive/minimize; restricted staff; child-law retention/review |
+| Organizations | organizations, businesses, memberships, branches, departments, ownership records, settings | Organization→business→branch; tenant+slug unique; membership FK/index by user/tenant | Tenant root; ownership/legal records restricted and jurisdiction-specific |
+| Academy | courses, lessons, versions, enrollments, paths, progress, quizzes, questions, attempts, assignments, certificates | Learner/course/attempt FKs; unique enrollment and versioned content | Institution/learner scope; education data retention and safeguarding |
+| Incubator | ideas, assessments, research, evidence sources, competitors, personas, models, plans, projections, experiments | Idea→assessment/evidence/versions; tenant indexes; source provenance | Business/owner scope; interview data minimized; user-controlled retention/export |
+| Finance | accounts, journal_entries, journal_lines, transactions, invoices, bills, payments, budgets, reconciliations, tax_records | Balanced entries, exact NUMERIC, currency; unique numbering within tenant; period/account indexes | Restricted finance; legal/tax retention; immutable audit and controlled correction |
+| Inventory/procurement | products, categories, warehouses, stock_levels, movements, suppliers, requisitions, purchase_orders, receipts | Product/warehouse FKs; movement ledger; idempotent external refs; tenant SKU uniqueness | Business scope; supplier/payment details restricted; retention by law/contract |
+| Sales/CRM | customers, leads, opportunities, orders, items, returns, refunds, interactions, tickets | Order→items/payment refs; status checks; customer/search indexes | Personal data and consent/purpose; deletion/anonymization schedule |
+| HR/projects | employees, candidates, departments, teams, attendance, leave, reviews, training, projects, tasks, dependencies | Employee/team/project/task FKs; prevent task cycles; scoped indexes | Highly sensitive HR data; role-restricted; employment jurisdiction schedules |
+| Marketing | campaigns, social_accounts, posts, publications, analytics, templates, messages | Campaign→posts/publications; provider external ID idempotency | Credentials encrypted separately; consent and provider retention restrictions |
+| AI | providers, models, credentials refs, agents, executives, sessions, messages, prompts, memories, actions, approvals, evaluations, usage | Session→principal/tenant; approval action hash; usage/model/time indexes | Sensitive prompts/context; redact; credential vault references only; retention and deletion propagation |
+| Automation/Boardroom | meetings, minutes, decisions, action_items, workflow_rules/steps/executions, scheduled_jobs, escalations | Versioned workflow; idempotency key unique; meeting/action approvals | Tenant ACL; legal-significance restrictions; audit retention |
+| Intelligence/archive | KPIs, reports/versions, documents/versions/chunks/embeddings, historical_events, snapshots, integrity_checks, succession_plans | Reports link source periods; chunks FK source version; checksum indexes | Source ACL inherited; retention and legal holds; delete derived artifacts when required |
+| Platform | plans, subscriptions, payments, integrations, webhooks, notifications, audit_logs, security_events, support_tickets, backup_records | Provider event unique; outbox/idempotency; user/tenant/time indexes | Minimize payment data; security logs restricted; support access audited; provider retention |
+
+## Shared attribute conventions
+UUID primary key where appropriate; `created_at`/`updated_at` UTC; actor/source/version fields for important changes; tenant foreign keys; explicit status enums with migration policy; currency ISO code plus Decimal amount; soft deletion only where justified and legally compatible. Avoid generic JSON blobs for core queryable fields.
+
+## Acceptance criteria and risks
+Before implementation, each table needs owner, purpose/legal basis, PK/FK/unique/check/index plan, cascade/retention behavior, sensitive classification, access roles and migration tests. Risk: table names alone can imply production schema; this is conceptual and incomplete by design. Related [DATABASE_ARCHITECTURE.md](DATABASE_ARCHITECTURE.md), [DATA_RETENTION.md](DATA_RETENTION.md).

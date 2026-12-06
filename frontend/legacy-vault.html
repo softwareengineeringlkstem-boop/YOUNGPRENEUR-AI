@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Legacy Vault — YOUNGPRENEUR AI</title>
+  <style>
+    :root{color-scheme:dark;--bg:#100B24;--panel:#21183B;--text:#F6F3FF;--muted:#BEB5D8;--gold:#F6C177;--border:#DDD7EA33}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px Inter,system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:28px}.top{display:flex;justify-content:space-between;gap:12px}.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px}.layout{display:grid;grid-template-columns:320px 1fr;gap:12px}.muted{color:var(--muted)}.button,button{border:1px solid var(--border);border-radius:9px;padding:10px 12px;background:var(--panel);color:var(--text);text-decoration:none;font-weight:700;cursor:pointer}input,select,textarea{width:100%;margin:7px 0;padding:10px;border:1px solid var(--border);border-radius:8px;background:#17112c;color:var(--text)}textarea{min-height:80px}.vault{margin:8px 0;padding:10px;border:1px solid var(--border);border-radius:8px}@media(max-width:800px){.layout{grid-template-columns:1fr}.top{flex-direction:column}}
+  </style>
+</head>
+<body><main>
+  <header class="top"><div><p class="muted">PROTECTED · RETAINED · AUDITED</p><h1>Legacy Vault</h1></div><a class="button" href="legacy-dashboard.html">Command Centre</a></header>
+  <p id="status" role="status" class="muted"></p>
+  <section class="layout"><aside class="card"><h2>Vaults</h2><div id="vaults"></div></aside><article class="card"><h2>Register document</h2><form id="document-form"><label>Vault<select id="vault-select"></select></label><label>Reference<input id="reference" maxlength="64" required></label><label>Title<input id="title" maxlength="180" required></label><label>Category<input id="category" maxlength="64" required></label><label>Confidentiality<select id="confidentiality"><option>internal</option><option>confidential</option><option>highly_confidential</option><option>public</option></select></label><button type="submit">Register record</button></form><p class="muted">File metadata is recorded here. Existing BOS document upload remains the secure file-storage workflow.</p></article></section>
+</main>
+<script type="module">
+import {apiRequest} from './shared/js/api.js';const status=document.querySelector('#status'),list=document.querySelector('#vaults'),select=document.querySelector('#vault-select');let businessId=null;
+async function load(){try{const context=await apiRequest('/user/active-context');businessId=context.business_id;if(!businessId){status.textContent='Select an authorized business first.';return}const data=await apiRequest(`/legacy/vaults?business_id=${businessId}`);list.replaceChildren();select.replaceChildren();for(const vault of data.vaults){const item=document.createElement('p');item.className='vault';item.textContent=`${vault.name} · ${vault.document_count} records`;list.append(item);const option=document.createElement('option');option.value=vault.id;option.textContent=vault.name;select.append(option)}}catch(error){status.textContent=error.message}}
+document.querySelector('#document-form').addEventListener('submit',async event=>{event.preventDefault();try{await apiRequest('/legacy/documents',{method:'POST',body:JSON.stringify({business_id:businessId,vault_id:select.value,reference:document.querySelector('#reference').value,title:document.querySelector('#title').value,category:document.querySelector('#category').value,confidentiality:document.querySelector('#confidentiality').value})});status.textContent='Legacy document record registered.';await load()}catch(error){status.textContent=error.message}});
+load();
+</script></body></html>

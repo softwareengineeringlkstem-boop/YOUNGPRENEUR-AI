@@ -1,0 +1,7 @@
+{
+  "buildCommand": "npm --prefix frontend run build",
+  "outputDirectory": "frontend/dist",
+  "framework": null,
+  "cleanUrls": true,
+  "trailingSlash": false
+}

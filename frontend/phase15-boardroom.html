@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Boardroom — YOUNGPRENEUR AI</title>
+  <style>
+    :root{color-scheme:dark;--bg:#100B24;--panel:#21183B;--text:#F6F3FF;--muted:#BEB5D8;--accent:#A78BFA;--green:#22C55E;--border:#DDD7EA33}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px Inter,system-ui,sans-serif}
+    main{max-width:1100px;margin:auto;padding:28px}.top{display:flex;justify-content:space-between;gap:12px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px}.metric{display:block;font-size:1.8rem;font-weight:800;color:var(--green)}.muted{color:var(--muted)}.button,button{border:1px solid var(--border);border-radius:9px;padding:10px 12px;background:var(--panel);color:var(--text);text-decoration:none;font-weight:700;cursor:pointer}.layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}input,textarea,select{width:100%;margin:7px 0;padding:10px;border:1px solid var(--border);border-radius:8px;background:#17112c;color:var(--text)}textarea{min-height:90px}
+    @media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.top{flex-direction:column}}@media(max-width:500px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<main>
+  <header class="top"><div><p class="muted">GOVERNANCE · HUMAN CONTROL</p><h1>AI Boardroom</h1><p class="muted">AI participants are advisory virtual executives, not statutory directors or legal officers.</p></div><nav><a class="button" href="phase15-autopilot.html">Business Autopilot</a> <a class="button" href="business-os-dashboard.html">Business OS</a></nav></header>
+  <p id="status" role="status" class="muted"></p>
+  <section class="grid">
+    <article class="card"><span id="members" class="metric">—</span><span class="muted">Board members</span></article>
+    <article class="card"><span id="meetings" class="metric">—</span><span class="muted">Upcoming meetings</span></article>
+    <article class="card"><span id="decisions" class="metric">—</span><span class="muted">Open decisions</span></article>
+    <article class="card"><span id="actions" class="metric">—</span><span class="muted">Overdue actions</span></article>
+  </section>
+  <section class="layout">
+    <form id="boardroom-form" class="card"><h2>Create boardroom</h2><label>Name<input id="boardroom-name" maxlength="180" required></label><label>Governance configuration summary<textarea id="constitution" maxlength="8000"></textarea></label><button type="submit">Create boardroom</button></form>
+    <form id="meeting-form" class="card"><h2>Schedule meeting</h2><label>Reference<input id="meeting-reference" maxlength="64" required></label><label>Title<input id="meeting-title" maxlength="180" required></label><label>Scheduled time<input id="meeting-time" type="datetime-local" required></label><button type="submit">Schedule meeting</button></form>
+  </section>
+</main>
+<script type="module">
+import {apiRequest} from './shared/js/api.js';
+const status=document.querySelector('#status');let businessId=null;
+async function start(){try{const context=await apiRequest('/user/active-context');businessId=context.business_id;if(!businessId){status.textContent='Select an authorized business first.';return}const data=await apiRequest(`/phase15/dashboard?business_id=${businessId}`);document.querySelector('#members').textContent=data.dashboard.total_members||0;document.querySelector('#meetings').textContent=data.dashboard.upcoming_meetings||0;document.querySelector('#decisions').textContent=data.dashboard.open_decisions||0;document.querySelector('#actions').textContent=data.dashboard.overdue_actions||0}catch(error){status.textContent=error.message}}
+document.querySelector('#boardroom-form').addEventListener('submit',async event=>{event.preventDefault();try{await apiRequest('/phase15/boardrooms',{method:'POST',body:JSON.stringify({business_id:businessId,name:document.querySelector('#boardroom-name').value,constitution_summary:document.querySelector('#constitution').value})});status.textContent='Boardroom created.';await start()}catch(error){status.textContent=error.message}});
+document.querySelector('#meeting-form').addEventListener('submit',async event=>{event.preventDefault();try{const local=document.querySelector('#meeting-time').value,scheduled=local?new Date(local).toISOString():null;await apiRequest('/phase15/meetings',{method:'POST',body:JSON.stringify({business_id:businessId,reference:document.querySelector('#meeting-reference').value,title:document.querySelector('#meeting-title').value,scheduled_at:scheduled})});status.textContent='Meeting scheduled in the operating system record.';await start()}catch(error){status.textContent=error.message}});
+start();
+</script>
+</body>
+</html>

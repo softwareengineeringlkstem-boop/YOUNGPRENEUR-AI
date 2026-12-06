@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Production Readiness — YOUNGPRENEUR AI</title>
+  <style>
+    :root{color-scheme:dark;--bg:#100B24;--panel:#21183B;--text:#F6F3FF;--muted:#BEB5D8;--green:#22C55E;--red:#FB7185;--amber:#F59E0B;--border:#DDD7EA33}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px Inter,system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:28px}.top{display:flex;justify-content:space-between;gap:12px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px}.status{font-weight:800}.pass{color:var(--green)}.blocker,.blocked{color:var(--red)}.review{color:var(--amber)}.muted{color:var(--muted)}.button,a.button{border:1px solid var(--border);border-radius:9px;padding:10px 12px;background:var(--panel);color:var(--text);text-decoration:none;font-weight:700}@media(max-width:800px){.grid{grid-template-columns:1fr}.top{flex-direction:column}}
+  </style>
+</head>
+<body><main>
+  <header class="top"><div><p class="muted">PHASE 20 · RELEASE GOVERNANCE</p><h1>Production Readiness</h1></div><nav><a class="button" href="platform-admin.html">Platform Admin</a></nav></header>
+  <p id="status" role="status" class="muted"></p>
+  <h2 id="overall"></h2>
+  <section id="checks" class="grid"></section>
+</main>
+<script type="module">
+import {apiRequest} from './shared/js/api.js';
+const status=document.querySelector('#status'),checks=document.querySelector('#checks');
+async function start(){try{const data=await apiRequest('/launch/readiness');const readiness=data.readiness;document.querySelector('#overall').textContent=`Overall: ${readiness.overall_status.replaceAll('_',' ')}`;checks.replaceChildren();for(const [name,check] of Object.entries(readiness.checks)){const card=document.createElement('article');card.className='card';card.innerHTML=`<h3>${name.replaceAll('_',' ')}</h3><p class="status ${check.status}">${check.status}</p><p class="muted">${JSON.stringify(check.evidence)}</p>`;checks.append(card)}}catch(error){status.textContent=error.message}}
+start();
+</script></body></html>

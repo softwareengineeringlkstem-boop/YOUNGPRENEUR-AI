@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Business Autopilot — YOUNGPRENEUR AI</title>
+  <style>
+    :root{color-scheme:dark;--bg:#100B24;--panel:#21183B;--text:#F6F3FF;--muted:#BEB5D8;--green:#22C55E;--red:#FB7185;--border:#DDD7EA33}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px Inter,system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:28px}.top{display:flex;justify-content:space-between;gap:12px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px}.metric{display:block;font-size:1.8rem;font-weight:800;color:var(--green)}.muted{color:var(--muted)}.button,button{border:1px solid var(--border);border-radius:9px;padding:10px 12px;background:var(--panel);color:var(--text);text-decoration:none;font-weight:700;cursor:pointer}.danger{color:var(--red)}.layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}select,input,textarea{width:100%;margin:7px 0;padding:10px;border:1px solid var(--border);border-radius:8px;background:#17112c;color:var(--text)}
+    @media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.top{flex-direction:column}}@media(max-width:500px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<main>
+  <header class="top"><div><p class="muted">CONTROLLED · AUDITED · REVERSIBLE</p><h1>Business Autopilot</h1><p class="muted">Consequential actions remain blocked until configured approval controls are satisfied.</p></div><nav><a class="button" href="phase15-boardroom.html">AI Boardroom</a> <a class="button" href="business-os-dashboard.html">Business OS</a></nav></header>
+  <p id="status" role="status" class="muted"></p>
+  <section class="grid"><article class="card"><span id="mode" class="metric">OFF</span><span class="muted">Operating mode</span></article><article class="card"><span id="active" class="metric">—</span><span class="muted">Active automations</span></article><article class="card"><span id="failed" class="metric">—</span><span class="muted">Failed executions</span></article><article class="card"><span id="alerts" class="metric">—</span><span class="muted">Open alerts</span></article></section>
+  <section class="layout">
+    <form id="config-form" class="card"><h2>Configuration</h2><label>Mode<select id="mode-select"><option value="off">Off</option><option value="monitor">Monitor</option><option value="recommend">Recommend</option><option value="assisted">Assisted</option><option value="controlled">Controlled</option></select></label><label>Authority level<select id="authority"><option value="0">0 — Observe</option><option value="1">1 — Recommend</option><option value="2">2 — Draft</option><option value="3">3 — Approved low risk</option><option value="4">4 — Human-approved execution</option></select></label><button type="submit">Save configuration</button></form>
+    <form id="rule-form" class="card"><h2>Create automation draft</h2><label>Name<input id="rule-name" maxlength="180" required></label><label>Trigger<select id="rule-trigger"><option value="task_overdue">Task overdue</option><option value="scheduled_time">Scheduled time</option><option value="project_milestone_delayed">Project milestone delayed</option><option value="compliance_renewal">Compliance renewal approaching</option></select></label><label>Action<select id="rule-action"><option value="create_task">Create internal task</option><option value="create_notification">Create internal notification</option><option value="prepare_document_draft">Prepare document draft</option><option value="escalate_issue">Escalate issue</option></select></label><button type="submit">Create draft</button></form>
+  </section>
+  <section class="card" style="margin-top:12px"><h2>Emergency controls</h2><label>Suspension reason<input id="suspension-reason"></label><button id="suspend" type="button" class="danger">Activate suspension</button> <button id="resume" type="button">Resume after review</button></section>
+</main>
+<script type="module">
+import {apiRequest} from './shared/js/api.js';
+const status=document.querySelector('#status');let businessId=null;
+async function start(){try{const context=await apiRequest('/user/active-context');businessId=context.business_id;if(!businessId){status.textContent='Select an authorized business first.';return}const data=await apiRequest(`/phase15/dashboard?business_id=${businessId}`);const a=data.dashboard.autopilot;document.querySelector('#mode').textContent=a.emergency_suspended?'SUSPENDED':a.mode.toUpperCase();document.querySelector('#active').textContent=a.active_automations;document.querySelector('#failed').textContent=a.failed_executions;document.querySelector('#alerts').textContent=a.open_alerts}catch(error){status.textContent=error.message}}
+document.querySelector('#config-form').addEventListener('submit',async event=>{event.preventDefault();try{await apiRequest('/phase15/autopilot/config',{method:'PUT',body:JSON.stringify({business_id:businessId,mode:document.querySelector('#mode-select').value,authority_level:Number(document.querySelector('#authority').value)})});status.textContent='Autopilot configuration saved.';await start()}catch(error){status.textContent=error.message}});
+document.querySelector('#rule-form').addEventListener('submit',async event=>{event.preventDefault();try{await apiRequest('/phase15/automation-rules',{method:'POST',body:JSON.stringify({business_id:businessId,name:document.querySelector('#rule-name').value,trigger:{type:document.querySelector('#rule-trigger').value},conditions:{},action:{type:document.querySelector('#rule-action').value},approval_required:true,test_mode:true})});status.textContent='Automation draft created and remains inactive until approval.';await start()}catch(error){status.textContent=error.message}});
+async function suspension(activate){try{await apiRequest('/phase15/autopilot/emergency-suspension',{method:'POST',body:JSON.stringify({business_id:businessId,activate,reason:activate?document.querySelector('#suspension-reason').value:null})});status.textContent=activate?'Emergency suspension activated.':'Autopilot suspension cleared.';await start()}catch(error){status.textContent=error.message}}
+document.querySelector('#suspend').addEventListener('click',()=>suspension(true));document.querySelector('#resume').addEventListener('click',()=>suspension(false));start();
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+# Architectural Decision Register
+
+**Purpose:** Record material choices, reasons and consequences. **Status:** Phase 1 proposals; decisions may be superseded after evidence. **Date convention:** 2026-12-03 planning baseline.
+
+| ID | Decision | Reason | Alternatives considered | Consequences | Status | Date |
+|---|---|---|---|---|---|---|
+| ADR-001 | Keep required frontend stack: HTML/CSS/vanilla JS with Vite; page structure/style/script co-located. | Product-owner constraint and maintainable progressive web approach. | React/Vue/Angular; separate mandatory page assets. | More care needed for shared utilities and page-level consistency; no framework substitution. | Accepted constraint | 2026-12-03 |
+| ADR-002 | Use Python Flask app factory, Blueprints, SQLAlchemy, migrations, Pydantic and REST/OpenAPI. | Required stack and modular service boundaries. | Django, FastAPI, monolith without Blueprints. | Team must establish conventions and tests; no framework substitution. | Accepted constraint | 2026-12-03 |
+| ADR-003 | PostgreSQL is primary system of record. | Relational integrity, transactions, JSONB and future pgvector readiness. | Document DB or other SQL primary store. | Schema/migration discipline required; host selection remains open. | Accepted constraint | 2026-12-03 |
+| ADR-004 | Use a provider-independent backend AI gateway; initial provider priorities OpenAI then xAI. | Keep module contracts independent of model vendors and protect credentials. | Direct per-module provider calls; single-provider coupling. | Adapter/capability registry and evaluation effort; provider choice/cost still needs verification. | Accepted direction | 2026-12-03 |
+| ADR-005 | Keep AI action authorization and approval outside the LLM. | Models are not trusted policy decision points. | Prompt-only permission rules. | Requires policy engine/action schema and audit; essential safety control. | Accepted direction | 2026-12-03 |
+| ADR-006 | Model tenant scope explicitly and evaluate PostgreSQL RLS as defense in depth. | Cross-tenant privacy/security is foundational. | Application-only global queries; database-per-tenant. | RLS operational setup and tests are required if adopted; final topology open. | Proposed | 2026-12-03 |
+| ADR-007 | Store money with exact decimals; UTC timestamps; files in private object storage. | Avoid financial rounding errors, timezone ambiguity and large DB blobs. | Floating point/local time/DB file blobs. | Currency/rounding policies, conversion and object consistency must be specified. | Accepted direction | 2026-12-03 |
+| ADR-008 | Target Vercel + Render + managed PostgreSQL/Redis + S3-compatible storage, subject to due diligence. | Aligns with requested infrastructure preparation. | Single cloud, self-hosted, other providers. | Availability, data location, cost, terms and operational fit unverified. | Proposed | 2026-12-03 |
+| ADR-009 | Do not implement all modules or create a live AI integration in Phase 1. | Phase 1 is foundation/planning; reduces unsafe claims and premature coupling. | Build broad app immediately. | Phase 2 must establish environment and vertical-slice order. | Accepted | 2026-12-03 |
+| ADR-010 | Design archive durability via export, migration, backups and integrity checks, not a permanence promise. | Provider risk and legal deletion/retention obligations. | Guaranteed lifetime storage. | Requires policy, restore drills, retention/deletion propagation and user education. | Accepted direction | 2026-12-03 |
+
+## Open decisions
+Authentication/session and MFA approach; legal entity/organization model; age-assurance method; role/ABAC policy engine; RLS adoption/topology; hosting regions/data residency; data retention schedule; accounting basis/local tax configuration; AI provider/model versions; research search provider/license; payment/email/communications providers; billing model; SLO/RPO/RTO; cost envelope; branding/font licensing; prototype scope.
+
+## Acceptance criteria
+Every material decision has ID, alternatives, status and consequence; changes reference superseding ADR and update affected docs. Related: [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md), [RISK_REGISTER.md](../roadmap/RISK_REGISTER.md).

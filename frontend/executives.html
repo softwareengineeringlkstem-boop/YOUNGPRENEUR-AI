@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Executive Centre — YOUNGPRENEUR AI</title>
+  <style>
+    :root{color-scheme:dark;--bg:#100B24;--panel:#21183B;--text:#F6F3FF;--muted:#BEB5D8;--accent:#A78BFA;--cyan:#00D9FF;--border:#DDD7EA33}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px Inter,system-ui,sans-serif}
+    main{max-width:1080px;margin:auto;padding:28px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px}
+    .layout{display:grid;grid-template-columns:300px 1fr;gap:16px;margin-top:20px}.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px}
+    .executive{display:block;width:100%;margin:8px 0;text-align:left}.button,button{border:1px solid var(--border);border-radius:9px;padding:10px 12px;background:var(--panel);color:var(--text);font-weight:700;cursor:pointer}
+    .button{display:inline-block;text-decoration:none}.muted{color:var(--muted)}input,select,textarea{width:100%;margin:7px 0;padding:11px;border:1px solid var(--border);border-radius:8px;background:#17112c;color:var(--text)}
+    textarea{min-height:110px;resize:vertical}.message{white-space:pre-wrap;line-height:1.55}.chat{min-height:240px;max-height:420px;overflow:auto;border-bottom:1px solid var(--border);padding:4px 0 16px}
+    @media(max-width:720px){.layout{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div><p class="muted">PHASE 14 · HUMAN-GOVERNED AI</p><h1>AI Executive Centre</h1>
+      <p class="muted">Advisory simulations only — not legal officers and cannot execute business actions.</p></div>
+    <nav><a class="button" href="business-os-dashboard.html">Business OS</a> <a class="button" href="marketing-dashboard.html">Marketing</a></nav>
+  </header>
+  <p id="status" role="status" class="muted"></p>
+  <section class="layout">
+    <aside class="card">
+      <h2>Executive team</h2>
+      <div id="executives" aria-live="polite"></div>
+      <form id="create-form">
+        <label for="role">Add an executive</label>
+        <select id="role"><option value="ceo">CEO</option><option value="cfo">CFO</option><option value="coo">COO</option><option value="cmo">CMO</option><option value="cto">CTO</option><option value="chro">CHRO</option></select>
+        <button type="submit">Add role</button>
+      </form>
+    </aside>
+    <section class="card">
+      <h2 id="active-title">Select an executive</h2>
+      <div id="chat" class="chat" aria-live="polite"></div>
+      <form id="chat-form"><label for="message">Ask for advice</label><textarea id="message" maxlength="4000" required></textarea><button type="submit">Send message</button></form>
+    </section>
+  </section>
+</main>
+<script type="module">
+import {apiRequest} from './shared/js/api.js';
+const status=document.querySelector('#status'), list=document.querySelector('#executives'), chat=document.querySelector('#chat');
+let businessId=null, active=null, conversationId=null;
+function renderExecutives(rows){list.replaceChildren();for(const row of rows){const button=document.createElement('button');button.className='executive';button.textContent=`${row.title} · ${row.name}`;button.addEventListener('click',()=>{active=row;conversationId=null;document.querySelector('#active-title').textContent=row.title;chat.replaceChildren();});list.append(button)}}
+async function load(){try{const context=await apiRequest('/user/active-context');businessId=context.business_id;if(!businessId){status.textContent='Select an authorized business first.';return}const data=await apiRequest(`/phase14/executives?business_id=${businessId}`);renderExecutives(data.executives);await apiRequest(`/phase14/dashboard?business_id=${businessId}`)}catch(error){status.textContent=error.message}}
+document.querySelector('#create-form').addEventListener('submit',async event=>{event.preventDefault();try{const result=await apiRequest('/phase14/executives',{method:'POST',body:JSON.stringify({business_id:businessId,role_code:document.querySelector('#role').value})});active=result.executive;await load()}catch(error){status.textContent=error.message}});
+document.querySelector('#chat-form').addEventListener('submit',async event=>{event.preventDefault();if(!active){status.textContent='Select an executive first.';return}const input=document.querySelector('#message'),userMessage=input.value;try{const result=await apiRequest(`/phase14/executives/${active.id}/chat`,{method:'POST',body:JSON.stringify({business_id:businessId,message:userMessage,conversation_id:conversationId})});conversationId=result.conversation_id;for(const [speaker,text] of [['You',userMessage],[active.name,result.message.content]]){const item=document.createElement('p');item.className='message';item.textContent=`${speaker}: ${text}`;chat.append(item)}input.value='';status.textContent=`Advisory response via ${result.message.provider} · ${result.message.model}`}catch(error){status.textContent=error.message}});
+load();
+</script>
+</body>
+</html>

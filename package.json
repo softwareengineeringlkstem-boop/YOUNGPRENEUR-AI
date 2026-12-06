@@ -1,0 +1,12 @@
+{
+  "name": "youngpreneur-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "YOUNGPRENEUR AI Phase 1 design and planning baseline",
+  "workspaces": ["frontend"],
+  "scripts": {
+    "dev": "npm --workspace frontend run dev",
+    "build": "npm --workspace frontend run build",
+    "preview": "npm --workspace frontend run preview"
+  }
+}

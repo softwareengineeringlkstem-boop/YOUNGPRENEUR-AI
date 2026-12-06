@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Community — YOUNGPRENEUR AI</title>
+  <style>
+    :root{color-scheme:dark;--bg:#100B24;--panel:#21183B;--text:#F6F3FF;--muted:#BEB5D8;--cyan:#00D9FF;--border:#DDD7EA33}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px Inter,system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:28px}.top{display:flex;justify-content:space-between;gap:12px}.layout{display:grid;grid-template-columns:280px 1fr;gap:12px}.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px}.muted{color:var(--muted)}textarea,input{width:100%;margin:7px 0;padding:10px;border:1px solid var(--border);border-radius:8px;background:#17112c;color:var(--text)}textarea{min-height:100px}.button,button{border:1px solid var(--border);border-radius:9px;padding:10px 12px;background:var(--panel);color:var(--text);text-decoration:none;font-weight:700;cursor:pointer}.post{border-top:1px solid var(--border);padding:12px 0}@media(max-width:800px){.layout{grid-template-columns:1fr}.top{flex-direction:column}}
+  </style>
+</head>
+<body><main>
+  <header class="top"><div><p class="muted">DISCOVER · CONNECT · GROW</p><h1>Entrepreneur Community</h1></div><nav><a class="button" href="community-profile.html">My profile</a> <a class="button" href="community-groups.html">Groups</a> <a class="button" href="support-tickets.html">Support</a></nav></header>
+  <p id="status" role="status" class="muted"></p>
+  <section class="layout"><aside class="card"><h2>Discover members</h2><div id="members"></div></aside><article class="card"><h2>Share an update</h2><form id="post-form"><textarea id="content" maxlength="8000" required></textarea><button type="submit">Publish</button></form><div id="feed"></div></article></section>
+</main>
+<script type="module">
+import {apiRequest} from './shared/js/api.js';const status=document.querySelector('#status'),feed=document.querySelector('#feed'),members=document.querySelector('#members');async function start(){try{await apiRequest('/user/active-context');const [posts,users]=await Promise.all([apiRequest('/community/feed'),apiRequest('/community/users')]);feed.replaceChildren();for(const post of posts.posts){const item=document.createElement('article');item.className='post';item.textContent=post.content;feed.append(item)}members.replaceChildren();for(const member of users.users){const item=document.createElement('p');item.textContent=member.display_name+(member.mentorship_available?' · Mentor available':'');members.append(item)}}catch(error){status.textContent=error.message}}
+document.querySelector('#post-form').addEventListener('submit',async event=>{event.preventDefault();try{await apiRequest('/community/posts',{method:'POST',body:JSON.stringify({content:document.querySelector('#content').value,visibility:'public'})});document.querySelector('#content').value='';await start()}catch(error){status.textContent=error.message}});start();
+</script></body></html>
