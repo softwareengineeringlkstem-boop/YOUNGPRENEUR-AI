@@ -63,6 +63,7 @@ from .community.routes import community_blueprint
 from .launch.routes import launch_blueprint
 from .security.headers import init_security_headers
 
+csrf = CSRFProtect()
 
 def create_app(config_name: str | None = None) -> Flask:
     """Create and configure a Flask application instance."""
@@ -118,9 +119,11 @@ def create_app(config_name: str | None = None) -> Flask:
 
     db.init_app(app)
     migrate.init_app(app, db)
-    CSRFProtect(app)
+    
     init_security_headers(app)
     init_tenant_guard(app)
+
+    csrf.init_app(app)
 
     app.register_blueprint(health_blueprint, url_prefix="/api/v1")
     app.register_blueprint(auth_blueprint, url_prefix="/api/v1")
@@ -154,6 +157,9 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(monetization_blueprint, url_prefix="/api/v1")
     app.register_blueprint(community_blueprint, url_prefix="/api/v1")
     app.register_blueprint(launch_blueprint, url_prefix="/api/v1")
+
+    for bp_name in list(app.blueprints):
+        csrf.exempt(app.blueprints[bp_name])
 
     @app.get("/")
     def api_root():
