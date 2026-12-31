@@ -29,6 +29,12 @@ class AppSettings(BaseSettings):
     storage_endpoint: str = ""
     storage_bucket: str = ""
     sentry_dsn: str = ""
+    frontend_url: str = "http://127.0.0.1:5173"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    mail_from: str = ""
 
     model_config = SettingsConfigDict(
         env_file=REPOSITORY_ROOT / ".env",

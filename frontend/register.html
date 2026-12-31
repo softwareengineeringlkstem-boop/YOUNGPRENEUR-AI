@@ -1,2 +1,95 @@
 <!doctype html>
-<html lang="en" data-theme="dark"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><title>Create account — YOUNGPRENEUR AI</title><style>:root{color-scheme:dark;--bg:#100B24;--panel:#1B1238;--text:#F6F3FF;--muted:#BEB5D8;--accent:#7040D8;--cyan:#00D9FF}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--text);font:16px Inter,system-ui,sans-serif}.card{width:min(660px,calc(100% - 32px));padding:32px;background:var(--panel);border-radius:18px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}label{display:block;margin:10px 0 6px}input,select{width:100%;padding:11px;border:1px solid #BEB5D8;border-radius:8px;background:#21183B;color:var(--text)}.check{display:flex;gap:8px}.check input{width:auto}button{width:100%;padding:12px;margin-top:18px;border:0;border-radius:8px;background:var(--accent);color:white;font-weight:700}.status{min-height:24px;margin-top:10px;color:#F59E0B}@media(max-width:620px){.grid{grid-template-columns:1fr}}</style></head><body><main class="card"><strong>YOUNGPRENEUR AI</strong><h1>Create account</h1><form id="form"><div class="grid"><div><label>First name</label><input name="first_name" required></div><div><label>Middle name <small>(optional)</small></label><input name="middle_name"></div><div><label>Last name</label><input name="last_name" required></div><div><label>Display name</label><input name="display_name" minlength="2" required></div></div><label>Email address</label><input name="email" type="email" autocomplete="email" required><div class="grid"><div><label>Password</label><input name="password" type="password" minlength="12" autocomplete="new-password" required></div><div><label>Confirm password</label><input name="confirm_password" type="password" minlength="12" autocomplete="new-password" required></div></div><label>Country</label><select name="country_code"><option value="">Select country</option><option value="KE">Kenya</option><option value="UG">Uganda</option><option value="TZ">Tanzania</option><option value="NG">Nigeria</option><option value="ZA">South Africa</option></select><label><input name="terms_accepted" type="checkbox"> I accept the Terms of Service</label><label><input name="privacy_accepted" type="checkbox"> I acknowledge the Privacy Notice</label><button type="submit">Create account</button></form><div id="status" class="status" role="status"></div><p><a href="login.html" style="color:#BEB5D8">Already have an account?</a></p></main><script type="module">import { apiRequest } from './shared/js/api.js';const form=document.querySelector('#form'),status=document.querySelector('#status');form.addEventListener('submit',async event=>{event.preventDefault();const data=Object.fromEntries(new FormData(form));data.terms_accepted=form.terms_accepted.checked;data.privacy_accepted=form.privacy_accepted.checked;data.country_code=data.country_code||null;status.textContent='Creating account…';try{await apiRequest('/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});location.href='verification-pending.html'}catch(error){status.textContent=error.message}});</script></body></html>
+<html lang="en" data-theme="dark">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width">
+        <title>Create account — YOUNGPRENEUR AI</title>
+        <style>:root{color-scheme:dark;--bg:#100B24;--panel:#1B1238;--text:#F6F3FF;--muted:#BEB5D8;--accent:#7040D8;--cyan:#00D9FF}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--text);font:16px Inter,system-ui,sans-serif}.card{width:min(660px,calc(100% - 32px));padding:32px;background:var(--panel);border-radius:18px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}label{display:block;margin:10px 0 6px}input,select{width:100%;padding:11px;border:1px solid #BEB5D8;border-radius:8px;background:#21183B;color:var(--text)}.check{display:flex;gap:8px}.check input{width:auto}button{width:100%;padding:12px;margin-top:18px;border:0;border-radius:8px;background:var(--accent);color:white;font-weight:700}.status{min-height:24px;margin-top:10px;color:#F59E0B}@media(max-width:620px){.grid{grid-template-columns:1fr}}
+        </style>
+    </head>
+    <body>
+        <main class="card">
+            <strong>YOUNGPRENEUR AI</strong>
+            <h1>Create account</h1>
+            <form id="form">
+                <div class="grid">
+                    <div>
+                        <label>First name</label>
+                        <input name="first_name" required>
+                    </div>
+                    <div>
+                        <label>Middle name <small>(optional)</small></label>
+                        <input name="middle_name">
+                    </div>
+                    <div>
+                        <label>Last name</label>
+                        <input name="last_name" required>
+                    </div>
+                        <div>
+                            <label>Display name</label>
+                            <input name="display_name" minlength="2" required>
+                        </div>
+                    </div>
+                    <label>Email address</label>
+                    <input name="email" type="email" autocomplete="email" required>
+                    <div class="grid">
+                        <div>
+                            <label>Password</label>
+                            <input name="password" type="password" minlength="12" autocomplete="new-password" required>
+                        </div>
+                        <div>
+                            <label>Confirm password</label>
+                            <input name="confirm_password" type="password" minlength="12" autocomplete="new-password" required>
+                        </div>
+                    </div>
+                    <label>Country</label>
+                    <select name="country_code">
+                        <option value="">Select country</option>
+                        <option value="KE">Kenya</option>
+                        <option value="UG">Uganda</option>
+                        <option value="TZ">Tanzania</option>
+                        <option value="NG">Nigeria</option>
+                        <option value="ZA">South Africa</option>
+                    </select>
+                    <label>
+                        <input name="terms_accepted" type="checkbox"> I accept the Terms of Service
+                    </label>
+                    <label>
+                        <input name="privacy_accepted" type="checkbox"> I acknowledge the Privacy Notice
+                    </label>
+                    <button type="submit">Create account</button>
+                </form>
+                <div id="status" class="status" role="status"></div>
+                <p>
+                    <a href="login.html" style="color:#BEB5D8">Already have an account?</a>
+                </p>
+            </main>
+
+            <script type="module">
+                import { apiRequest } from './shared/js/api.js';
+
+                const form = document.querySelector('#form'),
+                      status = document.querySelector('#status');
+
+                form.addEventListener('submit', async event => {
+                    event.preventDefault();
+                    const data = Object.fromEntries(new FormData(form));
+                    data.terms_accepted = form.terms_accepted.checked;
+                    data.privacy_accepted = form.privacy_accepted.checked;
+                    data.country_code = data.country_code || null;
+                    status.textContent = 'Creating account…';
+
+                    try {
+                        await apiRequest('/auth/register', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(data)
+                        });
+                        sessionStorage.setItem('pendingEmail',data.email);location.href='verification-pending.html'
+                    } catch (error) {
+                        status.textContent = error.message;
+                    }
+                });
+            </script>

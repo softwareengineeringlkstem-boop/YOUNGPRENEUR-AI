@@ -14,3 +14,11 @@ def token_hash(token: str) -> str:
 
 def normalize_email(email: str) -> str:
     return email.strip().lower()
+
+
+
+def create_code() -> str:
+    return f"{secrets.randbelow(1_000_000):06d}"
+
+def code_hash(user_id, code: str) -> str:
+    return hashlib.sha256(f"{user_id}:{code}".encode("utf-8")).hexdigest()

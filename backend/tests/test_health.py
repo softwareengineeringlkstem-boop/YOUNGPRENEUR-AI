@@ -23,6 +23,21 @@ def test_health_endpoint():
     }
 
 
+def test_backend_root_reports_api_location():
+    app = create_app("testing")
+
+    with app.test_client() as client:
+        response = client.get("/")
+
+    assert response.status_code == 200
+    assert response.get_json() == {
+        "name": "YOUNGPRENEUR_AI",
+        "service": "YOUNGPRENEUR AI",
+        "api": "/api/v1",
+        "health": "/api/v1/health",
+    }
+
+
 def test_staging_requires_secret_key(monkeypatch):
     monkeypatch.delenv("SECRET_KEY", raising=False)
 

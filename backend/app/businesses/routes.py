@@ -60,8 +60,10 @@ def create_business(organization_id):
     db.session.add(business)
     db.session.flush()
     db.session.add(BusinessMembership(business_id=business.id, user_id=current.user_id,
-                                      membership_status="active", invited_by_user_id=current.user_id,
-                                      joined_at=datetime.now(timezone.utc)))
+                                      membership_status="active", role_code="business_owner",
+                                      invited_by_user_id=current.user_id, joined_at=datetime.now(timezone.utc)))
+
+    
     db.session.add(BusinessSettings(business_id=business.id, settings={}))
     db.session.add(BusinessStatusHistory(business_id=business.id, new_status="draft",
                                          changed_by_user_id=current.user_id, reason="Business created"))

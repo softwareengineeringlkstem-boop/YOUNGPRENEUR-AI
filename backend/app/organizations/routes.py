@@ -49,9 +49,8 @@ def create_organization():
     )
     db.session.add(organization)
     db.session.flush()
-    membership = OrganizationMembership(organization_id=organization.id, user_id=current.user_id,
-                                        membership_status="active", invited_by_user_id=current.user_id,
-                                        joined_at=datetime.now(timezone.utc))
+    membership = OrganizationMembership(organization_id=organization.id, user_id=current.user_id, membership_status="active", role_code="organization_owner", invited_by_user_id=current.user_id, joined_at=datetime.now(timezone.utc))
+    
     db.session.add(membership)
     db.session.add(OrganizationSettings(organization_id=organization.id, settings={}))
     db.session.add(OrganizationStatusHistory(organization_id=organization.id, new_status="active",

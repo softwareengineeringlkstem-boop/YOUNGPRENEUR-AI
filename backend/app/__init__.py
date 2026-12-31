@@ -33,6 +33,8 @@ from .ownership.routes import ownership_blueprint
 from .branches.routes import branches_blueprint
 from .departments.routes import departments_blueprint
 from .teams.routes import teams_blueprint
+from .tenancy.routes import tenancy_blueprint
+from .permissions.tenant import init_tenant_guard
 from .auth.csrf import csrf_blueprint
 from .config.settings import load_settings
 from .extensions import db, migrate
@@ -85,6 +87,14 @@ def create_app(config_name: str | None = None) -> Flask:
         APP_DEBUG=settings.app_debug,
         TESTING=settings.testing,
         SECRET_KEY=secret_key,
+        
+        FRONTEND_URL=(settings.frontend_url or "http://127.0.0.1:5173").rstrip("/"),
+        SMTP_HOST=settings.smtp_host,
+        SMTP_PORT=settings.smtp_port,
+        SMTP_USERNAME=settings.smtp_username,
+        SMTP_PASSWORD=settings.smtp_password,
+        MAIL_FROM=settings.mail_from,
+
         SQLALCHEMY_DATABASE_URI=database_url,
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         CORS_ORIGINS=settings.cors_origins,
@@ -110,6 +120,7 @@ def create_app(config_name: str | None = None) -> Flask:
     migrate.init_app(app, db)
     CSRFProtect(app)
     init_security_headers(app)
+    init_tenant_guard(app)
 
     app.register_blueprint(health_blueprint, url_prefix="/api/v1")
     app.register_blueprint(auth_blueprint, url_prefix="/api/v1")
@@ -123,6 +134,7 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(branches_blueprint, url_prefix="/api/v1")
     app.register_blueprint(departments_blueprint, url_prefix="/api/v1")
     app.register_blueprint(teams_blueprint, url_prefix="/api/v1")
+    app.register_blueprint(tenancy_blueprint, url_prefix="/api/v1")
     app.register_blueprint(context_blueprint, url_prefix="/api/v1")
     app.register_blueprint(notifications_blueprint, url_prefix="/api/v1")
     app.register_blueprint(dashboard_blueprint, url_prefix="/api/v1")
@@ -142,6 +154,16 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(monetization_blueprint, url_prefix="/api/v1")
     app.register_blueprint(community_blueprint, url_prefix="/api/v1")
     app.register_blueprint(launch_blueprint, url_prefix="/api/v1")
+
+    @app.get("/")
+    def api_root():
+        return {
+            "name": settings.app_name,
+            "service": "YOUNGPRENEUR AI",
+            "api": "/api/v1",
+            "health": "/api/v1/health",
+        }
+
     init_cors(app)
     limiter.init_app(app)
     configure_logging(app)

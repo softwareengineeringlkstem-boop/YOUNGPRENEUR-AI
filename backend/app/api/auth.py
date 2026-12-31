@@ -4,15 +4,16 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from email_validator import EmailNotValidError, validate_email
-from flask import Blueprint, jsonify, request, session
+from flask import Blueprint, current_app, jsonify, request, session
 from pydantic import ValidationError
 
 from ..auth.decorators import login_required
-from ..auth.email import ConsoleEmailProvider
+from ..auth.email import AppEmailProvider, ConsoleEmailProvider
 from ..auth.passwords import hash_password, validate_password, verify_password
 from ..auth.session_service import create_session, get_current_session, revoke_session
-from ..auth.tokens import create_token, normalize_email, token_hash
+from ..auth.tokens import code_hash, create_code, create_token, normalize_email, token_hash
 from ..extensions import db
+from ..extensions.limiter import limiter
 from ..models import AuditLog, EmailVerificationToken, PasswordResetToken, User, UserPreferences, UserProfile, UserSession
 from ..schemas.auth import (
     ChangePasswordRequest,
@@ -27,6 +28,43 @@ auth_blueprint = Blueprint("auth", __name__)
 email_provider = ConsoleEmailProvider()
 
 
+verification_email_provider = AppEmailProvider()
+
+
+def send_verification_email(user):
+    """Create a link token and a 6-digit code, store their hashes and email both."""
+    token = create_token()
+    code = create_code()
+    now = datetime.now(timezone.utc)
+    db.session.add(EmailVerificationToken(user_id=user.id, token_hash=token_hash(token),
+                                          expires_at=now + timedelta(hours=24)))
+    db.session.add(EmailVerificationToken(user_id=user.id, token_hash=code_hash(user.id, code),
+                                          expires_at=now + timedelta(minutes=10)))
+    db.session.commit()
+    action_email(user, "Verify your YOUNGPRENEUR AI email",
+                 "Welcome! Click the button to verify your email and continue to your dashboard.",
+                 "verify-email.html", token, "Verify my email",
+                 "The button works for 24 hours and the code for 10 minutes.", code=code)
+
+def action_email(user, subject, intro, path, token, button, expiry, code=None):
+    link = f"{current_app.config['FRONTEND_URL']}/{path}#token={token}"
+    code_text = f"\n\nOr enter this code on the verification page: {code}" if code else ""
+    text = f"{intro}\n\n{button}: {link}{code_text}\n\n{expiry} If you did not request this, ignore this email."
+    code_html = (
+        "<p>Or enter this code on the verification page:</p>"
+        f"<p style='font-size:28px;letter-spacing:6px;font-weight:bold'>{code}</p>"
+    ) if code else ""
+    html = (
+        f"<div style='font-family:Arial,sans-serif;max-width:480px'>"
+        f"<h2>YOUNGPRENEUR AI</h2><p>{intro}</p>"
+        f"<p><a href='{link}' style='display:inline-block;padding:12px 24px;background:#7040D8;"
+        f"color:#fff;text-decoration:none;border-radius:8px;font-weight:bold'>{button}</a></p>"
+        f"{code_html}"
+        f"<p style='color:#555;font-size:13px'>Button not working? Copy this link into your browser:<br>{link}</p>"
+        f"<p style='color:#555;font-size:13px'>{expiry} If you did not request this, ignore this email.</p></div>"
+    )
+    verification_email_provider.send(user.email, subject, text, html)
+
 def pydantic_payload(model):
     try:
         return model.model_validate(request.get_json(silent=True) or {}), None
@@ -39,11 +77,11 @@ def pydantic_payload(model):
 
 
 def audit(actor_id, target_id, event_type, outcome, metadata=None):
-    db.session.add(AuditLog(actor_user_id=actor_id, target_user_id=target_id, event_type=event_type,
-                            outcome=outcome, safe_metadata=metadata or {}))
+    db.session.add(AuditLog(actor_user_id=actor_id, target_user_id=target_id, event_type=event_type, outcome=outcome, safe_metadata=metadata or {}))
 
 
 @auth_blueprint.post("/auth/register")
+@limiter.limit("5 per minute")
 def register():
     payload, validation_error = pydantic_payload(RegisterRequest)
     if validation_error:
@@ -64,8 +102,7 @@ def register():
     if db.session.query(User).filter_by(normalized_email=normalized).first():
         return jsonify(error={"code": "REGISTRATION_RECEIVED", "message": "If the registration is eligible, verification instructions will be provided."}), 200
 
-    user = User(email=valid_email.normalized, normalized_email=normalized,
-                password_hash=hash_password(payload.password), account_status="pending_verification")
+    user = User(email=valid_email.normalized, normalized_email=normalized, password_hash=hash_password(payload.password), account_status="pending_verification")
     db.session.add(user)
     db.session.flush()
     db.session.add(UserProfile(
@@ -82,13 +119,16 @@ def register():
     db.session.add(UserPreferences(user_id=user.id, language=payload.preferred_language or "en", timezone=payload.timezone))
 
     token = create_token()
-    db.session.add(EmailVerificationToken(user_id=user.id, token_hash=token_hash(token),
-                                          expires_at=datetime.now(timezone.utc) + timedelta(hours=24)))
+    db.session.add(EmailVerificationToken(user_id=user.id, token_hash=token_hash(token), expires_at=datetime.now(timezone.utc) + timedelta(hours=24)))
     audit(user.id, user.id, "auth.register", "success", {"email_verified": False})
     db.session.commit()
 
     email_provider.send(user.email, "Verify your YOUNGPRENEUR AI email",
                         "Use the Phase 3 verification flow in the application. A token was generated server-side.")
+    
+    audit(user.id, user.id, "auth.register", "success", {"email_verified": False})
+    send_verification_email(user)
+    
     return jsonify(status="ok", message="Registration received. Verify your email to continue."), 201
 
 
@@ -118,10 +158,67 @@ def verify_email():
         user.account_status = "active"
     audit(user.id, user.id, "auth.email_verified", "success")
     db.session.commit()
-    return jsonify(status="ok", message="Email verified")
+
+    if user.account_status != "active" or not user.is_active:
+        return jsonify(status="ok", message="Email verified", signed_in=False)
+    
+    user.last_login_at = datetime.now(timezone.utc)
+    create_session(user)
+    return jsonify(status="ok", message="Email verified", signed_in=True)
+
+
+
+
+@auth_blueprint.post("/auth/verify-code")
+@limiter.limit("10 per minute")
+def verify_code():
+    data = request.get_json(silent=True) or {}
+    code = str(data.get("code", "")).strip()
+    invalid = jsonify(error={"code": "INVALID_CODE", "message": "That code is wrong or expired."}), 400
+    try:
+        email = normalize_email(validate_email(data.get("email", ""), check_deliverability=False).normalized)
+    except EmailNotValidError:
+        return invalid
+    user = db.session.query(User).filter_by(normalized_email=email).first()
+    if not user or not (code.isdigit() and len(code) == 6):
+        return invalid
+
+    since = datetime.now(timezone.utc) - timedelta(minutes=15)
+    failures = db.session.query(AuditLog).filter(
+        AuditLog.target_user_id == user.id, AuditLog.event_type == "auth.verify_code",
+        AuditLog.outcome == "failure", AuditLog.created_at > since).count()
+    if failures >= 5:
+        return jsonify(error={"code": "TOO_MANY_ATTEMPTS",
+                              "message": "Too many wrong codes. Wait 15 minutes or use the link in your email."}), 429
+
+    record = db.session.query(EmailVerificationToken).filter_by(
+        user_id=user.id, token_hash=code_hash(user.id, code), used_at=None).first()
+    expires_at = record.expires_at if record else None
+    if expires_at is not None and expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if not record or expires_at <= datetime.now(timezone.utc):
+        audit(user.id, user.id, "auth.verify_code", "failure")
+        db.session.commit()
+        return invalid
+
+    now = datetime.now(timezone.utc)
+    for pending in db.session.query(EmailVerificationToken).filter_by(user_id=user.id, used_at=None).all():
+        pending.used_at = now
+    user.email_verified_at = now
+    if user.account_status == "pending_verification":
+        user.account_status = "active"
+    audit(user.id, user.id, "auth.email_verified", "success", {"method": "code"})
+    db.session.commit()
+    if user.account_status != "active" or not user.is_active:
+        return jsonify(status="ok", message="Email verified", signed_in=False)
+    user.last_login_at = now
+    create_session(user)
+    return jsonify(status="ok", message="Email verified", signed_in=True)
+
 
 
 @auth_blueprint.post("/auth/resend-verification")
+@limiter.limit("3 per minute")
 def resend_verification():
     data = request.get_json(silent=True) or {}
     try:
@@ -129,17 +226,15 @@ def resend_verification():
     except EmailNotValidError:
         return jsonify(status="ok", message="If eligible, verification instructions will be sent."), 200
     user = db.session.query(User).filter_by(normalized_email=email).first()
+
     if user and user.email_verified_at is None:
-        token = create_token()
-        db.session.add(EmailVerificationToken(user_id=user.id, token_hash=token_hash(token),
-                                              expires_at=datetime.now(timezone.utc) + timedelta(hours=24)))
         audit(user.id, user.id, "auth.verification_resend", "success")
-        db.session.commit()
-        email_provider.send(user.email, "YOUNGPRENEUR AI verification", "A replacement verification message was generated locally.")
+        send_verification_email(user)
     return jsonify(status="ok", message="If eligible, verification instructions will be sent."), 200
 
 
 @auth_blueprint.post("/auth/login")
+@limiter.limit("10 per minute")
 def login():
     payload, validation_error = pydantic_payload(LoginRequest)
     if validation_error:
@@ -155,6 +250,11 @@ def login():
         audit(user.id, user.id, "auth.login", "failure", {"reason": "generic"})
         db.session.commit()
         return jsonify(error={"code": "INVALID_CREDENTIALS", "message": "Email or password is incorrect"}), 401
+
+    if user.account_status == "pending_verification" and user.is_active:
+        audit(user.id, user.id, "auth.login", "denied", {"account_state": user.account_status})
+        send_verification_email(user)
+        return jsonify(error={"code": "EMAIL_NOT_VERIFIED", "message": "Verify your email first. We sent you a new link."}), 403
 
     if user.account_status != "active" or not user.is_active:
         audit(user.id, user.id, "auth.login", "denied", {"account_state": user.account_status})
@@ -199,6 +299,7 @@ def me():
 
 
 @auth_blueprint.post("/auth/forgot-password")
+@limiter.limit("3 per minute")
 def forgot_password():
     payload, validation_error = pydantic_payload(ForgotPasswordRequest)
     if validation_error:
@@ -209,7 +310,11 @@ def forgot_password():
         db.session.add(PasswordResetToken(user_id=user.id, token_hash=token_hash(token),
                                           expires_at=datetime.now(timezone.utc) + timedelta(minutes=60)))
         db.session.commit()
-        email_provider.send(user.email, "Reset your YOUNGPRENEUR AI password", "A local mock reset message was generated.")
+
+        action_email(user, "Reset your YOUNGPRENEUR AI password",
+                "We received a request to reset your password. Click the button to choose a new one.",
+                "reset-password.html", token, "Reset my password", "This link expires in 60 minutes.")
+        
     return jsonify(status="ok", message="If eligible, password reset instructions will be sent."), 200
 
 

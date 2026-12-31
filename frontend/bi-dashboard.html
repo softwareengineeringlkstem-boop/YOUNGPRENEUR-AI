@@ -1,17 +1,78 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Business Intelligence — YOUNGPRENEUR AI</title>
   <style>
     :root{color-scheme:dark;--bg:#100B24;--panel:#21183B;--text:#F6F3FF;--muted:#BEB5D8;--cyan:#00D9FF;--border:#DDD7EA33}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px Inter,system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:28px}.top{display:flex;justify-content:space-between;gap:12px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px}.metric{display:block;font-size:1.55rem;font-weight:800;color:var(--cyan);overflow-wrap:anywhere}.muted{color:var(--muted)}.button,button{border:1px solid var(--border);border-radius:9px;padding:10px 12px;background:var(--panel);color:var(--text);text-decoration:none;font-weight:700;cursor:pointer}.layout{display:grid;grid-template-columns:1.4fr 1fr;gap:12px}input,select{width:100%;margin:7px 0;padding:10px;border:1px solid var(--border);border-radius:8px;background:#17112c;color:var(--text)}table{width:100%;border-collapse:collapse}td,th{padding:9px;border-bottom:1px solid var(--border);text-align:left}@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.top{flex-direction:column}}@media(max-width:500px){.grid{grid-template-columns:1fr}}
   </style>
 </head>
-<body><main>
-  <header class="top"><div><p class="muted">BUSINESS INTELLIGENCE · SOURCE-TRACEABLE</p><h1 id="business-name">Business Intelligence</h1><p id="meta" class="muted"></p></div><nav><a class="button" href="phase15-boardroom.html">Boardroom</a> <a class="button" href="phase15-autopilot.html">Autopilot</a></nav></header>
+<body>
+  <main>
+  <header class="top">
+    <div>
+      <p class="muted">BUSINESS INTELLIGENCE · SOURCE-TRACEABLE</p>
+      <h1 id="business-name">Business Intelligence</h1>
+      <p id="meta" class="muted"></p>
+    </div>
+    <nav>
+      <a class="button" href="phase15-boardroom.html">Boardroom</a> <a class="button" href="phase15-autopilot.html">Autopilot</a>
+    </nav>
+  </header>
   <p id="status" role="status" class="muted"></p>
-  <section class="grid"><article class="card"><span id="revenue" class="metric">—</span><span class="muted">Revenue</span></article><article class="card"><span id="expenses" class="metric">—</span><span class="muted">Expenses</span></article><article class="card"><span id="profit" class="metric">—</span><span class="muted">Net profit</span></article><article class="card"><span id="customers" class="metric">—</span><span class="muted">Customers</span></article></section>
-  <section class="layout"><article class="card"><h2>Operating indicators</h2><table><thead><tr><th>Metric</th><th>Value</th><th>Source</th></tr></thead><tbody id="table"></tbody></table></article><article class="card"><h2>Forecast</h2><form id="forecast-form"><label>Metric<select id="metric"><option value="revenue">Revenue</option><option value="expense">Expense</option></select></label><label>Horizon<select id="horizon"><option value="next_month">Next month</option><option value="next_quarter">Next quarter</option></select></label><button type="submit">Generate estimate</button></form><p id="forecast" class="muted"></p></article></section>
+  <section class="grid">
+    <article class="card">
+      <span id="revenue" class="metric">—</span>
+      <span class="muted">Revenue</span>
+    </article>
+    <article class="card">
+      <span id="expenses" class="metric">—</span>
+      <span class="muted">Expenses</span>
+    </article>
+    <article class="card">
+      <span id="profit" class="metric">—</span>
+      <span class="muted">Net profit</span>
+    </article>
+    <article class="card">
+      <span id="customers" class="metric">—</span>
+      <span class="muted">Customers</span>
+    </article>
+  </section>
+  <section class="layout">
+    <article class="card">
+      <h2>Operating indicators</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Value</th>
+            <th>Source</th>
+          </tr>
+        </thead>
+        <tbody id="table"></tbody>
+      </table>
+    </article>
+    <article class="card">
+      <h2>Forecast</h2>
+      <form id="forecast-form">
+        <label>Metric
+          <select id="metric">
+            <option value="revenue">Revenue</option>
+            <option value="expense">Expense</option>
+          </select>
+        </label>
+        <label>Horizon
+          <select id="horizon">
+            <option value="next_month">Next month</option>
+            <option value="next_quarter">Next quarter</option>
+          </select>
+        </label>
+        <button type="submit">Generate estimate</button>
+      </form>
+      <p id="forecast" class="muted"></p>
+    </article>
+  </section>
 </main>
 <script type="module">
 import {apiRequest} from './shared/js/api.js';
@@ -19,4 +80,6 @@ const status=document.querySelector('#status'),table=document.querySelector('#ta
 async function start(){try{const context=await apiRequest('/user/active-context');businessId=context.business_id;if(!businessId){status.textContent='Select an authorized business first.';return}const data=await apiRequest(`/bi/dashboard?business_id=${businessId}`),k=data.dashboard.kpis;document.querySelector('#business-name').textContent=data.dashboard.business.name;document.querySelector('#meta').textContent=`${data.dashboard.business.industry||'Industry not specified'} · ${data.dashboard.business.currency} · ${data.dashboard.freshness.status}`;document.querySelector('#revenue').textContent=k.revenue.value;document.querySelector('#expenses').textContent=k.expenses.value;document.querySelector('#profit').textContent=k.net_profit.value;document.querySelector('#customers').textContent=k.customers.value;table.replaceChildren();for(const [code,value] of Object.entries(k)){const tr=document.createElement('tr'),a=document.createElement('td'),b=document.createElement('td'),c=document.createElement('td');a.textContent=code.replaceAll('_',' ');b.textContent=value.value;c.textContent=value.source;tr.append(a,b,c);table.append(tr)}}catch(error){status.textContent=error.message}}
 document.querySelector('#forecast-form').addEventListener('submit',async event=>{event.preventDefault();try{const data=await apiRequest('/bi/forecasts',{method:'POST',body:JSON.stringify({business_id:businessId,metric:document.querySelector('#metric').value,horizon:document.querySelector('#horizon').value})});const f=data.forecast;document.querySelector('#forecast').textContent=f.status==='insufficient_data'?`Insufficient data: ${f.available_historical_records||0} records available.`:`Estimate ${f.forecast_value}; range ${f.lower_estimate}–${f.upper_estimate}. ${f.limitations.join('; ')}.`}catch(error){document.querySelector('#forecast').textContent=error.message}});
 start();
-</script></body></html>
+</script>
+</body>
+</html>
